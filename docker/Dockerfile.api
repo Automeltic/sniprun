@@ -1,0 +1,21 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /build
+COPY package*.json tsconfig.json ./
+COPY src ./src
+RUN npm ci && npm run build:api
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache docker-cli
+
+COPY package*.json ./
+RUN npm ci --only=production && npm cache clean --force
+
+COPY --from=builder /build/dist ./dist
+
+EXPOSE 3000
+
+CMD ["node", "dist/api/index.js"]
